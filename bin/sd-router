@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(dirname "$(dirname "$(realpath -- "${BASH_SOURCE[0]}")")")
+export SD_ROUTER_CONFIG="${SD_ROUTER_CONFIG:-$root/.config}"
+export SD_PYTHON="${SD_PYTHON:-$root/../sd-core/.venv/bin/python}"
+export PYTHONPATH="$root/src${PYTHONPATH:+:$PYTHONPATH}"
+exec bash "$root/lib/daemon.sh" "$@"
