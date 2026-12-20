@@ -54,3 +54,32 @@ class DaemonTests(unittest.TestCase):
             self.assertEqual(result.raise_for_status().content, (self.root / "edited.png").read_bytes())
         self.invoke("--stop-daemon")
         self.assertFalse(self.sock.exists())
+
+    def test_remote_lifecycle_never_starts_or_stops_local_worker(self):
+        env = self.env | {
+            "AI_HUB_URL": "http://127.0.0.1:1",
+            "AI_HUB_REMOTE": "1",
+        }
+        ensure = subprocess.run(
+            [LAUNCHER, "--ensure-daemon"],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertNotEqual(ensure.returncode, 0)
+        self.assertIn("Remote ai-hub health check failed", ensure.stderr)
+        self.assertFalse(self.sock.exists())
+
+        stop = subprocess.run(
+            [LAUNCHER, "--stop-daemon"],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertNotEqual(stop.returncode, 0)
+        self.assertIn("Cannot stop a remote ai-hub", stop.stderr)
+        self.assertFalse(self.sock.exists())

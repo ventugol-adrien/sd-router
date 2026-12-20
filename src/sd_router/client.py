@@ -10,31 +10,31 @@ from tempfile import NamedTemporaryFile
 from typing import BinaryIO
 
 import httpx
-from sd_core import cli
+from sd_models import cli
 
 
 def command_parser(command: str) -> ArgumentParser:
     match command:
         case "flux_fp8_t2i" | "flux_fp8_i2i":
-            parser = cli._flux_parser(command)
+            parser = cli.flux_parser(command)
         case "krea2_fp8_t2i" | "krea2_fp8_i2i":
-            parser = cli._parser(command, "krea2_fp8")
+            parser = cli.parser(command, "krea2_fp8")
         case "sdxl_t2i" | "sdxl_i2i":
-            parser = cli._sdxl_parser(command)
+            parser = cli.sdxl_parser(command)
         case "minimax_fp8_t2v" | "minimax_fp8_i2v":
-            parser = cli._minimax_parser(command, command.replace("_fp8", "") + ".mp4")
+            parser = cli.minimax_parser(command, command.replace("_fp8", "") + ".mp4")
             if command.endswith("_i2v"):
                 parser.add_argument("--init-image", "--image", type=Path, required=True, action="append")
         case "depth_map" | "pose_map":
-            return cli._map_parser(command, command.removesuffix("_map") + ".png")
+            return cli.map_parser(command, command.removesuffix("_map") + ".png")
         case "canny_edges":
-            return cli._canny_parser()
+            return cli.canny_parser()
         case "upscale":
-            return cli._upscale_parser()
+            return cli.upscale_parser()
         case _:
             raise SystemExit(f"Unknown sd-core command: {command}")
     if command.endswith("_i2i"):
-        cli._image_inputs(parser)
+        cli.image_inputs(parser)
     # Let the daemon choose its preset file unless the caller specified one.
     parser.set_defaults(config=None)
     return parser
@@ -51,6 +51,9 @@ def call(script: str, sock: str, port: str, command: str, *args: str) -> None:
     if fields.get("config"):
         fields["config"] = fields["config"].resolve(strict=True)
     hub_url = os.environ.get("AI_HUB_URL", "").rstrip("/")
+    remote_hub = os.environ.get("AI_HUB_REMOTE") == "1"
+    if remote_hub and not hub_url:
+        raise SystemExit("AI_HUB_REMOTE=1 requires AI_HUB_URL")
     if hub_url and command not in {
         "flux_fp8_t2i", "flux_fp8_i2i", "krea2_fp8_t2i", "krea2_fp8_i2i",
         "sdxl_t2i", "sdxl_i2i", "minimax_fp8_t2v", "minimax_fp8_i2v",
@@ -67,14 +70,15 @@ def call(script: str, sock: str, port: str, command: str, *args: str) -> None:
                 parts.append((key, (None, str(value))))
         parts.append(("output", (None, output.name)))
         if hub_url:
-            hub_command = (
-                os.environ.get("AI_HUB_COMMAND")
-                or shutil.which("ai-hub")
-                or str(Path(script).resolve().parents[3] / "ai-hub/.venv/bin/ai-hub")
-            )
-            result = subprocess.run([*shlex.split(hub_command), "--ensure-daemon"])
-            if result.returncode:
-                raise SystemExit(result.returncode)
+            if not remote_hub:
+                hub_command = (
+                    os.environ.get("AI_HUB_COMMAND")
+                    or shutil.which("ai-hub")
+                    or str(Path(script).resolve().parents[3] / "ai-hub/.venv/bin/ai-hub")
+                )
+                result = subprocess.run([*shlex.split(hub_command), "--ensure-daemon"])
+                if result.returncode:
+                    raise SystemExit(result.returncode)
             client_context = httpx.Client(base_url=hub_url, timeout=None, trust_env=False)
         else:
             result = subprocess.run(["bash", script, "--socket", sock, "--port", port, "--ensure-daemon"])

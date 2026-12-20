@@ -4,16 +4,32 @@ One Bash-managed worker serves the 12 [sd-core](../sd-core/README.md) commands
 over a private Unix socket and HTTP on `127.0.0.1:7860`. Requests share the
 GPU sequentially. The loopback API has no authentication; use a trusted host.
 
-For a separate router environment, run `uv sync --python 3.12 --extra rocm`
-from `sd-router/`. The router requests `sd-core[server]>=0.3,<1` and forwards
-`rocm` to sd-core. uv uses the editable sibling `../sd-core`, not GitHub tags:
-update that checkout and sync again to pick up a newer 0.x release.
-To use this environment with `bin/sd-router`, set
-`export SD_PYTHON="$PWD/.venv/bin/python"` from `sd-router/`.
+For a lightweight remote client, install only the router's default
+dependencies; this does not install sd-core, PyTorch or GPU libraries:
 
-Alternatively, from the repository root, use the existing sd-core environment (Python 3.12
-or 3.13). Substitute `cuda` for `rocm` as appropriate. Add `--extra spatial`
-for map tasks. The launcher needs Linux, Bash, curl, flock and GNU coreutils.
+```bash
+uv sync --project sd-router --python 3.12
+export PATH="$PWD/sd-router/bin:$PATH"
+export AI_HUB_URL=https://ai-hub.example.ts.net
+export AI_HUB_REMOTE=1
+```
+
+For a local inference server, install a backend extra instead:
+`uv sync --project sd-router --python 3.12 --extra rocm` (or `--extra cuda`).
+The router installs the `sd-models` and `sd-core` wheels from their GitHub
+releases. The current wheel URLs are pinned in `pyproject.toml`; update those
+URLs and regenerate `uv.lock` when adopting newer releases.
+
+If you keep a separate sd-core environment instead of installing its server
+extra into `sd-router/.venv`, point the launcher at that interpreter explicitly:
+
+```bash
+export SD_PYTHON="$PWD/sd-core/.venv/bin/python"
+```
+
+The launcher otherwise finds the `sd-core` distribution in the current
+`sd-router/.venv` and uses that environment's Python. It needs Linux, Bash,
+curl, find, flock and GNU coreutils.
 
 ```bash
 uv sync --project sd-core --extra rocm --extra server
@@ -29,6 +45,21 @@ CLI calls auto-start or reuse the worker. `sd-router --help` lists commands;
 `sd-router COMMAND --help` lists their arguments. Downloads are written
 atomically; batches produce a `.zip` instead of individual files. `GET /health`
 returns `PID:port`; `/docs` describes the multipart API.
+
+To use the CLI from another machine through a remotely managed ai-hub, set:
+
+```bash
+export AI_HUB_URL=https://ai-hub.example.ts.net
+export AI_HUB_REMOTE=1
+sd-router flux_fp8_t2i --prompt 'A green apple' --seed 42 --output apple.png
+```
+
+The client uploads input files and downloads generated outputs over HTTP; the
+remote host does not need to share the client's filesystem. Remote mode skips
+local daemon startup. `sd-router --ensure-daemon` checks the remote hub health;
+`--stop-daemon` is rejected because the remote service lifecycle belongs to
+the server. Without `AI_HUB_REMOTE=1`, existing local daemon behavior is
+unchanged.
 
 The daemon keeps the active model family warm for subsequent requests. Switching
 to a different model family, upscaling or spatial-map operation releases that
