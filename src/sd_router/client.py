@@ -1,3 +1,6 @@
+import os
+import shlex
+import shutil
 import subprocess
 import sys
 from argparse import ArgumentParser
@@ -38,6 +41,7 @@ def command_parser(command: str) -> ArgumentParser:
 
 
 def call(script: str, sock: str, port: str, command: str, *args: str) -> None:
+    route = command
     parser = command_parser(command)
     parser.prog = f"sd-router {command}"
     fields = vars(parser.parse_args(args))
@@ -46,6 +50,12 @@ def call(script: str, sock: str, port: str, command: str, *args: str) -> None:
         parser.error("output directory does not exist")
     if fields.get("config"):
         fields["config"] = fields["config"].resolve(strict=True)
+    hub_url = os.environ.get("AI_HUB_URL", "").rstrip("/")
+    if hub_url and command not in {
+        "flux_fp8_t2i", "flux_fp8_i2i", "krea2_fp8_t2i", "krea2_fp8_i2i",
+        "sdxl_t2i", "sdxl_i2i", "minimax_fp8_t2v", "minimax_fp8_i2v",
+    }:
+        raise SystemExit(f"{command} is not available through ai-hub; use sd-router directly")
     with ExitStack() as stack:
         parts: list[tuple[str, tuple[None, str] | tuple[str, BinaryIO]]] = []
         for name, value in fields.items():
@@ -56,11 +66,26 @@ def call(script: str, sock: str, port: str, command: str, *args: str) -> None:
             elif value is not None:
                 parts.append((key, (None, str(value))))
         parts.append(("output", (None, output.name)))
-        result = subprocess.run(["bash", script, "--socket", sock, "--port", port, "--ensure-daemon"])
-        if result.returncode:
-            raise SystemExit(result.returncode)
-        with httpx.Client(transport=httpx.HTTPTransport(uds=sock), timeout=None) as client:
-            with client.stream("POST", f"http://localhost/{command}", files=parts) as response:
+        if hub_url:
+            hub_command = (
+                os.environ.get("AI_HUB_COMMAND")
+                or shutil.which("ai-hub")
+                or str(Path(script).resolve().parents[3] / "ai-hub/.venv/bin/ai-hub")
+            )
+            result = subprocess.run([*shlex.split(hub_command), "--ensure-daemon"])
+            if result.returncode:
+                raise SystemExit(result.returncode)
+            client_context = httpx.Client(base_url=hub_url, timeout=None, trust_env=False)
+        else:
+            result = subprocess.run(["bash", script, "--socket", sock, "--port", port, "--ensure-daemon"])
+            if result.returncode:
+                raise SystemExit(result.returncode)
+            client_context = httpx.Client(
+                transport=httpx.HTTPTransport(uds=sock), timeout=None
+            )
+        with client_context as client:
+            target = f"/{route}" if hub_url else f"http://localhost/{route}"
+            with client.stream("POST", target, files=parts) as response:
                 if not response.is_success:
                     raise SystemExit(f"HTTP {response.status_code}: {response.read().decode(errors='replace')}")
                 if response.headers["content-type"] == "application/zip":

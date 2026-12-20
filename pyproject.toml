@@ -1,16 +1,17 @@
 [project]
 name = "sd-router"
-version = "0.1.0"
+version = "0.2.0"
 description = "Shared Unix socket and HTTP daemon for sd-core"
 readme = "README.md"
-authors = [
-    { name = "Adrien Ventugol", email = "ventugol.adrien@gmail.com" }
-]
+authors = [{ name = "Adrien Ventugol", email = "ventugol.adrien@gmail.com" }]
 requires-python = ">=3.12,<3.14"
-dependencies = [
-    "httpx>=0.28,<1",
-    "sd-core[server]>=0.1.0",
-]
+dependencies = ["httpx>=0.28,<1", "sd-core[server]>=0.3,<1"]
+
+[project.optional-dependencies]
+rocm = ["sd-core[rocm]"]
+
+[tool.uv.sources]
+sd-core = { path = "../sd-core", editable = true }
 
 [project.scripts]
 sd-router = "sd_router:main"

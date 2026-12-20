@@ -4,7 +4,14 @@ One Bash-managed worker serves the 12 [sd-core](../sd-core/README.md) commands
 over a private Unix socket and HTTP on `127.0.0.1:7860`. Requests share the
 GPU sequentially. The loopback API has no authentication; use a trusted host.
 
-From the repository root, use the existing sd-core environment (Python 3.12
+For a separate router environment, run `uv sync --python 3.12 --extra rocm`
+from `sd-router/`. The router requests `sd-core[server]>=0.3,<1` and forwards
+`rocm` to sd-core. uv uses the editable sibling `../sd-core`, not GitHub tags:
+update that checkout and sync again to pick up a newer 0.x release.
+To use this environment with `bin/sd-router`, set
+`export SD_PYTHON="$PWD/.venv/bin/python"` from `sd-router/`.
+
+Alternatively, from the repository root, use the existing sd-core environment (Python 3.12
 or 3.13). Substitute `cuda` for `rocm` as appropriate. Add `--extra spatial`
 for map tasks. The launcher needs Linux, Bash, curl, flock and GNU coreutils.
 
