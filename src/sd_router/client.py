@@ -15,6 +15,8 @@ from sd_models import cli
 
 def command_parser(command: str) -> ArgumentParser:
     match command:
+        case "moss_int8_t2i" | "moss_int8_i2i" | "qwen21_int8_t2i" | "qwen21_int8_i2i":
+            return cli.int8_parser(command)
         case "flux_fp8_t2i" | "flux_fp8_i2i":
             parser = cli.flux_parser(command)
         case "krea2_fp8_t2i" | "krea2_fp8_i2i":
@@ -55,6 +57,7 @@ def call(script: str, sock: str, port: str, command: str, *args: str) -> None:
     if remote_hub and not hub_url:
         raise SystemExit("AI_HUB_REMOTE=1 requires AI_HUB_URL")
     if hub_url and command not in {
+        "moss_int8_t2i", "moss_int8_i2i", "qwen21_int8_t2i", "qwen21_int8_i2i",
         "flux_fp8_t2i", "flux_fp8_i2i", "krea2_fp8_t2i", "krea2_fp8_i2i",
         "sdxl_t2i", "sdxl_i2i", "minimax_fp8_t2v", "minimax_fp8_i2v",
     }:

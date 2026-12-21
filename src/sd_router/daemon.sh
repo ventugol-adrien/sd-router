@@ -13,6 +13,7 @@ Usage: sd-router [options] COMMAND [sd-core arguments]
   --presets PATH    Fallback presets.ini (SD_PRESETS)
   --runtime PATH    Fallback runtime.ini (SD_RUNTIME)
 Commands: flux_fp8_t2i, flux_fp8_i2i, krea2_fp8_t2i, krea2_fp8_i2i,
+          moss_int8_t2i, moss_int8_i2i, qwen21_int8_t2i, qwen21_int8_i2i,
           sdxl_t2i, sdxl_i2i, minimax_fp8_t2v, minimax_fp8_i2v,
           upscale, depth_map, canny_edges, pose_map
 Use COMMAND --help for command options. Calls start or reuse the daemon.

@@ -36,6 +36,8 @@ uv sync --project sd-core --extra rocm --extra server
 export PATH="$PWD/sd-router/bin:$PATH"
 sd-router --ensure-daemon
 sd-router sdxl_t2i --prompt 'A green apple' --seed 42 --output apple.png
+sd-router moss_int8_i2i --init-image apple.png --strength 0.5 --prompt 'A watercolor apple'
+sd-router qwen21_int8_i2i --init-image apple.png --prompt 'Make the apple green'
 curl -f http://127.0.0.1:7860/sdxl_i2i -F prompt='A red apple' \
   -F init-image=@apple.png -F strength=0.5 -o red.png
 sd-router --stop-daemon

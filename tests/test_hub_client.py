@@ -4,10 +4,19 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from sd_router.client import call
+from src.sd_router.client import call, command_parser
 
 
 class HubClientTests(unittest.TestCase):
+    def test_int8_edit_options(self):
+        args = ["--prompt", "apple", "--init-image", "a.png"]
+        moss = command_parser("moss_int8_i2i").parse_args([*args, "--strength", "0.5"])
+        self.assertEqual(moss.strength, 0.5)
+        qwen = command_parser("qwen21_int8_i2i").parse_args(
+            [*args, "--init-image", "b.png"]
+        )
+        self.assertEqual(qwen.init_image, [Path("a.png"), Path("b.png")])
+
     def test_generation_cli_uses_hub_and_sends_registered_preset(self):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "image.png"
@@ -27,8 +36,12 @@ class HubClientTests(unittest.TestCase):
 
             with (
                 patch.dict(os.environ, {"AI_HUB_URL": "http://127.0.0.1:7870"}),
-                patch("sd_router.client.subprocess.run", return_value=Mock(returncode=0)) as run,
-                patch("sd_router.client.httpx.Client", return_value=client_context) as http_client,
+                patch(
+                    "sd_router.client.subprocess.run", return_value=Mock(returncode=0)
+                ) as run,
+                patch(
+                    "sd_router.client.httpx.Client", return_value=client_context
+                ) as http_client,
             ):
                 call(
                     str(Path(__file__).resolve().parents[1] / "bin" / "sd-router"),
