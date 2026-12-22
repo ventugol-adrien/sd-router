@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import PlainTextResponse
 from sd_core.server import router
 from sd_core.core.model_cache import clear_model_cache
@@ -29,9 +29,11 @@ def serve(path: Path, port: int) -> None:
 
     app = FastAPI(title="sd-router", lifespan=lifespan)
     gpu = asyncio.Lock()
+    cpu_depth = asyncio.Lock()
 
-    async def serialize() -> AsyncIterator[None]:
-        async with gpu:
+    async def serialize(request: Request) -> AsyncIterator[None]:
+        lock = cpu_depth if request.url.path == "/depth_map/cpu" else gpu
+        async with lock:
             yield
 
     @app.get("/health", response_class=PlainTextResponse)

@@ -28,7 +28,10 @@ def command_parser(command: str) -> ArgumentParser:
             if command.endswith("_i2v"):
                 parser.add_argument("--init-image", "--image", type=Path, required=True, action="append")
         case "depth_map" | "pose_map":
-            return cli.map_parser(command, command.removesuffix("_map") + ".png")
+            parser = cli.map_parser(command, command.removesuffix("_map") + ".png")
+            if command == "depth_map":
+                parser.add_argument("--device", choices=("auto", "cpu", "gpu"), default="auto")
+            return parser
         case "canny_edges":
             return cli.canny_parser()
         case "upscale":
@@ -56,7 +59,10 @@ def call(script: str, sock: str, port: str, command: str, *args: str) -> None:
     remote_hub = os.environ.get("AI_HUB_REMOTE") == "1"
     if remote_hub and not hub_url:
         raise SystemExit("AI_HUB_REMOTE=1 requires AI_HUB_URL")
-    if hub_url and command not in {
+    if hub_url and command == "depth_map":
+        if fields["device"] != "cpu":
+            raise SystemExit("ai-hub depth_map requires --device cpu; use sd-router directly for GPU")
+    elif hub_url and command not in {
         "moss_int8_t2i", "moss_int8_i2i", "qwen21_int8_t2i", "qwen21_int8_i2i",
         "flux_fp8_t2i", "flux_fp8_i2i", "krea2_fp8_t2i", "krea2_fp8_i2i",
         "sdxl_t2i", "sdxl_i2i", "minimax_fp8_t2v", "minimax_fp8_i2v",

@@ -2141,8 +2141,8 @@ wheels = [
 
 [[package]]
 name = "sd-core"
-version = "0.7.0"
-source = { url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.7.0/sd_core-0.7.0-py3-none-any.whl" }
+version = "0.8.0"
+source = { url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.8.0/sd_core-0.8.0-py3-none-any.whl" }
 dependencies = [
     { name = "accelerate" },
     { name = "comfy-kitchen" },
@@ -2156,7 +2156,7 @@ dependencies = [
     { name = "transformers" },
 ]
 wheels = [
-    { url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.7.0/sd_core-0.7.0-py3-none-any.whl", hash = "sha256:b55780647c7c1e1db61d686cb1a59493064edff7d0661bc3ddf207d3a113cddd" },
+    { url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.8.0/sd_core-0.8.0-py3-none-any.whl", hash = "sha256:d6895847c6022ac337d4224b34a13c2becff471c2bfc72e74b093851304c23af" },
 ]
 
 [package.optional-dependencies]
@@ -2242,7 +2242,7 @@ provides-extras = ["fastapi"]
 
 [[package]]
 name = "sd-router"
-version = "0.5.0"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -2275,9 +2275,9 @@ server = [
 requires-dist = [
     { name = "flash-attn", marker = "extra == 'rocm'", path = "../../../../flash_attn-2.8.3-py3-none-any.whl" },
     { name = "httpx", specifier = ">=0.28,<1" },
-    { name = "sd-core", extras = ["server"], marker = "extra == 'server'", url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.7.0/sd_core-0.7.0-py3-none-any.whl" },
-    { name = "sd-core", extras = ["server", "cuda"], marker = "extra == 'cuda'", url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.7.0/sd_core-0.7.0-py3-none-any.whl" },
-    { name = "sd-core", extras = ["server", "rocm"], marker = "extra == 'rocm'", url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.7.0/sd_core-0.7.0-py3-none-any.whl" },
+    { name = "sd-core", extras = ["server"], marker = "extra == 'server'", url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.8.0/sd_core-0.8.0-py3-none-any.whl" },
+    { name = "sd-core", extras = ["server", "cuda"], marker = "extra == 'cuda'", url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.8.0/sd_core-0.8.0-py3-none-any.whl" },
+    { name = "sd-core", extras = ["server", "rocm"], marker = "extra == 'rocm'", url = "https://github.com/ventugol-adrien/sd-core/releases/download/v0.8.0/sd_core-0.8.0-py3-none-any.whl" },
     { name = "sd-models", url = "https://github.com/ventugol-adrien/sd-models/releases/download/v0.6.0/sd_models-0.6.0-py3-none-any.whl" },
     { name = "torch", marker = "extra == 'cuda'", specifier = "==2.9.1", index = "https://download.pytorch.org/whl/cu128", conflict = { package = "sd-router", extra = "cuda" } },
     { name = "torch", marker = "extra == 'rocm'", path = "../../../../torch-2.9.1+rocm7.2.0.lw.git7e1940d4-cp312-cp312-linux_x86_64.whl" },

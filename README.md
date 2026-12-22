@@ -11,7 +11,7 @@ requires the `sd-models` URL as an explicit requirement, so pass it with
 ```bash
 uv tool install --python 3.12 \
   --with 'sd-models @ https://github.com/ventugol-adrien/sd-models/releases/download/v0.6.0/sd_models-0.6.0-py3-none-any.whl' \
-  'https://github.com/ventugol-adrien/sd-router/releases/download/v0.5.0/sd_router-0.5.0-py3-none-any.whl'
+  'https://github.com/ventugol-adrien/sd-router/releases/download/v0.6.0/sd_router-0.6.0-py3-none-any.whl'
 ```
 
 Alternatively, from a checkout, install the client as an editable
@@ -79,8 +79,14 @@ local daemon startup. `sd-router --ensure-daemon` checks the remote hub health;
 the server. Without `AI_HUB_REMOTE=1`, existing local daemon behavior is
 unchanged.
 
+With `cpu_allow: [depth_map]` in AI Hub's routing.yaml,
+`sd-router depth_map input.png --device cpu` runs on the
+worker CPU alongside GPU work without evicting cached models. The worker
+serializes these requests separately and releases the estimator after each
+request. Auto and GPU depth require direct access.
+
 The daemon keeps the active model family warm for subsequent requests. Switching
-to a different model family, upscaling or spatial-map operation releases that
+to a different model family, upscaling or a non-CPU spatial map releases that
 family's cache first. Components that require staged GPU execution keep their
 existing stage/offload cycles; reusable weights stay in host memory between
 requests and move to the GPU only for their stage. This trades host RAM for
