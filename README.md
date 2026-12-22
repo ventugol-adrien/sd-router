@@ -4,12 +4,28 @@ One Bash-managed worker serves the 12 [sd-core](../sd-core/README.md) commands
 over a private Unix socket and HTTP on `127.0.0.1:7860`. Requests share the
 GPU sequentially. The loopback API has no authentication; use a trusted host.
 
-For a lightweight remote client, install only the router's default
-dependencies; this does not install sd-core, PyTorch or GPU libraries:
+For a lightweight remote client, install the release wheels directly. `uv`
+requires the `sd-models` URL as an explicit requirement, so pass it with
+`--with`. This does not install sd-core, PyTorch or GPU libraries:
 
 ```bash
-uv sync --project sd-router --python 3.12
-export PATH="$PWD/sd-router/bin:$PATH"
+uv tool install --python 3.12 \
+  --with 'sd-models @ https://github.com/ventugol-adrien/sd-models/releases/download/v0.6.0/sd_models-0.6.0-py3-none-any.whl' \
+  'https://github.com/ventugol-adrien/sd-router/releases/download/v0.5.0/sd_router-0.5.0-py3-none-any.whl'
+```
+
+Alternatively, from a checkout, install the client as an editable
+tool. The `--with` URL must match the one in `pyproject.toml`. Unlike
+`uv sync`, this does not resolve the inference host's optional ROCm wheels.
+
+```bash
+uv tool install --python 3.12 --editable . \
+  --with 'sd-models @ https://github.com/ventugol-adrien/sd-models/releases/download/v0.6.0/sd_models-0.6.0-py3-none-any.whl'
+```
+
+For either installation, configure the remote hub:
+
+```bash
 export AI_HUB_URL=https://ai-hub.example.ts.net
 export AI_HUB_REMOTE=1
 ```
